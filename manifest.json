@@ -1,8 +1,9 @@
 {
     "name": "Tiffin Counter",
     "short_name": "Tiffin",
-    "description": "Personal Daily Tiffin Counter",
-    "start_url": "./index.html",
+    "description": "Manage daily tiffin records",
+    "start_url": "./",
+    "scope": "./",
     "display": "standalone",
     "background_color": "#080808",
     "theme_color": "#080808",

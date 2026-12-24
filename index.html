@@ -1,151 +1,127 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <meta name="theme-color" content="#080808">
-    <meta name="description" content="Simple personal Tiffin Counter">
 
     <title>Tiffin Counter</title>
 
     <link rel="stylesheet" href="style.css">
-    <link rel="manifest" href="manifest.json">
 
+    <link rel="manifest" href="manifest.json">
 </head>
 
 <body>
 
-    <div class="app-container">
+    <!-- HOME PAGE -->
+    <section id="homePage" class="page">
 
-        <!-- HEADER -->
         <header>
-            <h1>Tiffin<span>Counter.</span></h1>
-            <p>Your daily tiffin tracker</p>
+            <h1>Tiffin Counter</h1>
+            <p>Manage your daily tiffin records</p>
         </header>
 
+        <div class="total-card">
+            <p>Total Tiffins</p>
+            <h2 id="totalCount">0</h2>
+        </div>
 
-        <!-- HOME PAGE -->
-        <main id="homePage">
+        <div class="home-buttons">
 
-            <div class="welcome-card">
-                <p>WELCOME BACK</p>
-                <h2>Manage your<br>daily tiffins.</h2>
-            </div>
+            <button onclick="showCounter()">
+                Count Tiffins
+            </button>
 
-            <div class="menu-buttons">
+            <button onclick="showHistory()">
+                View History
+            </button>
 
-                <button class="main-button" onclick="showCounter()">
-                    <span>🍱</span>
-                    <div>
-                        <h3>Count Tiffins</h3>
-                        <p>Track your daily meals</p>
-                    </div>
-                    <b>→</b>
-                </button>
+        </div>
 
-                <button class="main-button" onclick="showHistory()">
-                    <span>📊</span>
-                    <div>
-                        <h3>View History</h3>
-                        <p>Check your previous records</p>
-                    </div>
-                    <b>→</b>
-                </button>
-
-            </div>
-
-        </main>
+    </section>
 
 
-        <!-- COUNTER PAGE -->
-        <main id="counterPage" class="hidden">
+    <!-- COUNTER PAGE -->
+    <section id="counterPage" class="page hidden">
 
+        <header>
             <button class="back-button" onclick="showHome()">
                 ← Back
             </button>
 
-            <h2>Daily Counter</h2>
-            <p class="subtitle">Mark the tiffins you received.</p>
+            <h1>Count Tiffins</h1>
+        </header>
 
-            <div class="date-card">
-                <p>TODAY'S DATE</p>
-                <h3 id="todayDate">Loading...</h3>
-            </div>
+        <div class="date-card">
 
-            <div class="tiffin-card">
+            <p>SELECT TIFFIN DATE</p>
 
-                <div class="tiffin-option">
-                    <div>
-                        <h3>☀️ Afternoon</h3>
-                        <p>Afternoon Tiffin</p>
-                    </div>
+            <input type="date" id="selectedDate">
 
-                    <input type="checkbox" id="afternoon">
-                </div>
+        </div>
 
-                <div class="divider"></div>
+        <div class="counter-card">
 
-                <div class="tiffin-option">
-                    <div>
-                        <h3>🌙 Night</h3>
-                        <p>Night Tiffin</p>
-                    </div>
+            <label class="tiffin-option">
+                <span>☀️ Afternoon Tiffin</span>
+                <input type="checkbox" id="afternoon">
+            </label>
 
-                    <input type="checkbox" id="night">
-                </div>
+            <label class="tiffin-option">
+                <span>🌙 Night Tiffin</span>
+                <input type="checkbox" id="night">
+            </label>
 
-            </div>
+        </div>
 
-            <button class="save-button" onclick="saveTiffin()">
-                Save Today's Record
-            </button>
+        <button onclick="saveTiffin()">
+            Save Record
+        </button>
 
-            <button class="clear-button" onclick="clearRecords()">
-                All Clear
-            </button>
+        <button class="danger-button" onclick="clearRecords()">
+            All Clear
+        </button>
 
-            <div class="total-card">
-                <p>TOTAL TIFFINS RECEIVED</p>
-                <h1 id="totalCount">0</h1>
-                <p>All-time total</p>
-            </div>
-
-        </main>
+    </section>
 
 
-        <!-- HISTORY PAGE -->
-        <main id="historyPage" class="hidden">
+    <!-- HISTORY PAGE -->
+    <section id="historyPage" class="page hidden">
 
+        <header>
             <button class="back-button" onclick="showHome()">
                 ← Back
             </button>
 
-            <h2>Tiffin History</h2>
-            <p class="subtitle">Your previous tiffin records.</p>
+            <h1>Tiffin History</h1>
+        </header>
 
-            <div id="historyList"></div>
+        <div id="historyList">
 
-        </main>
+            <p class="no-history">
+                No tiffin records found.
+            </p>
+
+        </div>
+
+    </section>
 
 
-        <!-- FOOTER -->
-        <footer>
-            <p>TIFFIN COUNTER · VERSION 1.0</p>
-        </footer>
-
-    </div>
-
+    <!-- JAVASCRIPT -->
     <script src="script.js"></script>
 
+    <!-- SERVICE WORKER -->
     <script>
         if ("serviceWorker" in navigator) {
-            window.addEventListener("load", () => {
-                navigator.serviceWorker.register("service-worker.js")
-                    .catch(error => console.log("Service Worker:", error));
+            window.addEventListener("load", function () {
+                navigator.serviceWorker.register("./service-worker.js");
             });
         }
     </script>
 
 </body>
+
 </html>
