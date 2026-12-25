@@ -200,6 +200,22 @@ textarea {
     grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
+.simple-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.price-row {
+    display: flex;
+    gap: 12px;
+    align-items: end;
+    margin-top: 12px;
+}
+
+.price-row .field {
+    flex: 1;
+    max-width: 240px;
+}
+
 .two {
     grid-template-columns: repeat(2, minmax(0, 1fr));
 }
@@ -567,7 +583,8 @@ th {
 }
 
 @media (max-width: 1100px) {
-    .stats {
+    .stats,
+    .simple-stats {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
@@ -588,8 +605,18 @@ th {
 
     .two,
     .form-grid,
-    .stats {
+    .stats,
+    .simple-stats {
         grid-template-columns: 1fr;
+    }
+
+    .price-row {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .price-row .field {
+        max-width: none;
     }
 
     .bottom-nav {

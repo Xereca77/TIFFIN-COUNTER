@@ -29,6 +29,7 @@ export function defaultSettings() {
     monthlyBudget: 0,
     defaultMeal: "lunch",
     defaultQuantity: 1,
+    defaultPrice: 0,
     markNewAsPaid: true,
     prices: {
       breakfast: 0,
@@ -45,6 +46,23 @@ export function emptyState() {
 
 export function mealLabel(id) {
   return MEALS.find((meal) => meal.id === id)?.label || "Meal";
+}
+
+export function priceForMeal(settings, mealType) {
+  const mealPrice = Number(settings?.prices?.[mealType]);
+  if (Number.isFinite(mealPrice) && mealPrice > 0) return mealPrice;
+  const fallback = Number(settings?.defaultPrice);
+  return Number.isFinite(fallback) && fallback > 0 ? fallback : 0;
+}
+
+export function pricesFromDefault(price) {
+  const value = sanitizePrice(price);
+  return {
+    breakfast: value,
+    lunch: value,
+    dinner: value,
+    snacks: value,
+  };
 }
 
 export function isIsoDate(value) {
@@ -207,6 +225,7 @@ export function sanitizeSettings(input = {}) {
     monthlyBudget: sanitizeBudget(input.monthlyBudget),
     defaultMeal: MEAL_IDS.includes(input.defaultMeal) ? input.defaultMeal : defaults.defaultMeal,
     defaultQuantity: clampQuantity(input.defaultQuantity ?? defaults.defaultQuantity),
+    defaultPrice: sanitizePrice(input.defaultPrice ?? defaults.defaultPrice),
     markNewAsPaid: input.markNewAsPaid !== false,
     prices: {
       breakfast: sanitizePrice(prices.breakfast),

@@ -7,6 +7,7 @@ import {
   findDuplicate,
   normalizeState,
   parseBackup,
+  priceForMeal,
   reportToCsv,
   summarize,
   validateEntry,
@@ -23,6 +24,22 @@ test("migrates afternoon and night records into lunch and dinner", () => {
     result.state.entries.map((entry) => entry.mealType).sort(),
     ["dinner", "dinner", "lunch"],
   );
+});
+
+test("uses the saved default price when a meal price is not set", () => {
+  assert.equal(priceForMeal({ defaultPrice: 45, prices: { lunch: 0 } }, "lunch"), 45);
+  assert.equal(priceForMeal({ defaultPrice: 45, prices: { lunch: 60 } }, "lunch"), 60);
+});
+
+test("allows a previous month date", () => {
+  const errors = validateEntry({
+    date: "2026-11-15",
+    mealType: "lunch",
+    quantity: 1,
+    price: 50,
+    notes: "",
+  }, "2026-12-25");
+  assert.deepEqual(errors, {});
 });
 
 test("rejects future dates and invalid quantities", () => {

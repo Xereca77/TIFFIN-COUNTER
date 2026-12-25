@@ -7,10 +7,11 @@ import {
   CURRENCIES,
   MEALS,
   THEMES,
+  addDays,
   addMonths,
   buildCalendar,
   buildReport,
-  dailySeries,
+  endOfMonth,
   entriesBetween,
   filterEntries,
   findDuplicate,
@@ -24,21 +25,20 @@ import {
   linePaise,
   mealBreakdown,
   mealLabel,
-  monthlySeries,
   parseISODate,
   periodRange,
+  priceForMeal,
+  pricesFromDefault,
   reportToCsv,
   sortEntries,
   startOfMonth,
   stateToJson,
   summarize,
   todayISO,
-  weeklySeries,
   parseBackup,
-} from "./logic.js?v=4";
-import { createStore } from "./store.js?v=4";
-import { barChart } from "./charts.js?v=4";
-import { confirmDialog, downloadFile, el, field, icon, setErrors, toast } from "./ui.js?v=4";
+} from "./logic.js?v=5";
+import { createStore } from "./store.js?v=5";
+import { confirmDialog, downloadFile, el, field, icon, setErrors, toast } from "./ui.js?v=5";
 
 const PAGES = [
   { id: "dashboard", label: "Dashboard", eyebrow: "Overview" },
@@ -52,7 +52,7 @@ const PAGES = [
 
 const store = createStore();
 const ui = {
-  history: { query: "", mealType: "all", from: "", to: "", mode: "daily" },
+  history: { query: "", mealType: "all", from: "", to: "", mode: "daily", month: "all" },
   historySearchFocused: false,
   calendarMonth: startOfMonth(todayISO()),
   calendarSelected: todayISO(),
@@ -143,13 +143,6 @@ function statCard(label, value, hint) {
   ]);
 }
 
-function chartCard(title, points, getValue, formatValue) {
-  return el("section", { class: "card" }, [
-    el("h2", { text: title }),
-    barChart(points, { getValue, formatValue, label: title }),
-  ]);
-}
-
 function entryCard(entry, { editable = true } = {}) {
   return el("article", { class: "entry" }, [
     el("div", { class: "entry-top" }, [
@@ -198,25 +191,50 @@ function renderDashboard() {
   const { entries, settings } = store.getState();
   const today = todayISO();
   const stats = summarize(entries, settings, today);
-  const remaining = stats.remainingPaise == null ? "Set a budget" : money(stats.remainingPaise);
-  const utilization = stats.utilization == null ? "No monthly budget yet" : `${Math.round(stats.utilization * 100)}% of budget used`;
+  const recent = sortEntries(entries).slice(0, 5);
+  const priceForm = el("form", { class: "price-row" }, [
+    el("label", { class: "field" }, [
+      el("span", { text: "Default tiffin price" }),
+      el("input", {
+        class: "input",
+        type: "number",
+        name: "defaultPrice",
+        min: "0",
+        step: "0.01",
+        value: String(settings.defaultPrice || 0),
+      }),
+    ]),
+    el("button", { class: "btn", type: "submit", text: "Save price" }),
+  ]);
+  priceForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const defaultPrice = Number(priceForm.elements.defaultPrice.value);
+    store.updateSettings({
+      defaultPrice,
+      prices: pricesFromDefault(defaultPrice),
+    });
+    toast("Default tiffin price saved.");
+    render();
+  });
 
   return [
-    el("section", { class: "grid stats" }, [
+    el("section", { class: "grid stats simple-stats" }, [
       statCard("Total tiffins", formatQuantity(stats.totalQuantity), "All saved records"),
-      statCard("Today", formatQuantity(stats.todayQuantity), money(stats.todaySpendPaise)),
-      statCard("This week", formatQuantity(stats.weekQuantity), money(stats.weekSpendPaise)),
       statCard("This month", formatQuantity(stats.monthQuantity), money(stats.monthSpendPaise)),
-      statCard("Monthly spend", money(stats.monthSpendPaise), `${money(stats.paidPaise)} paid · ${money(stats.unpaidPaise)} unpaid`),
-      statCard("Average per day", stats.averageDaily.toFixed(2), "This month so far"),
-      statCard("Remaining budget", remaining, utilization),
+      statCard("Today", formatQuantity(stats.todayQuantity), money(stats.todaySpendPaise)),
     ]),
-    entries.length ? el("section", { class: "grid two" }, [
-      chartCard("Daily tiffin consumption", dailySeries(entries, today, 14), (point) => point.quantity, (value) => formatQuantity(value)),
-      chartCard("Weekly consumption trends", weeklySeries(entries, today, 8), (point) => point.quantity, (value) => formatQuantity(value)),
-      chartCard("Monthly consumption overview", monthlySeries(entries, today, 6), (point) => point.quantity, (value) => formatQuantity(value)),
-      chartCard("Monthly expenditure", monthlySeries(entries, today, 6), (point) => point.spendPaise, (value) => money(value)),
-    ]) : emptyState("No tiffins yet", "Add your first meal to see live totals and charts.", "Add tiffin", () => go("add")),
+    el("section", { class: "card" }, [
+      el("h2", { text: "Default price" }),
+      el("p", { class: "hint", text: "New tiffins use this price until you change it on one entry." }),
+      priceForm,
+    ]),
+    recent.length ? el("section", { class: "card" }, [
+      el("div", { class: "group-head" }, [
+        el("h2", { text: "Recent tiffins" }),
+        el("button", { class: "btn small ghost", type: "button", text: "All history", onClick: () => go("history") }),
+      ]),
+      el("div", { class: "grid" }, recent.map((entry) => entryCard(entry))),
+    ]) : emptyState("No tiffins yet", "Add today's tiffin, or pick an earlier date to fill a previous month.", "Add tiffin", () => go("add")),
   ];
 }
 
@@ -235,7 +253,7 @@ function renderAdd() {
   const date = existing?.date || ui.addDate || todayISO();
   const mealType = existing?.mealType || settings.defaultMeal;
   const quantity = existing?.quantity || settings.defaultQuantity;
-  const price = existing ? existing.price : settings.prices[mealType];
+  const price = existing ? existing.price : priceForMeal(settings, mealType);
   const paid = existing ? existing.paid : settings.markNewAsPaid;
   const total = (Number(quantity) || 0) * (Number(price) || 0);
 
@@ -255,6 +273,7 @@ function renderAdd() {
       ]),
     ]),
     el("p", { class: "hint", id: "costPreview", text: `Total cost: ${money(Math.round(total * 100))}` }),
+    el("p", { class: "hint", text: "You can pick last month or any earlier date." }),
     el("div", { class: "form-actions" }, [
       el("button", { class: "btn", type: "submit", text: existing ? "Save changes" : "Save tiffin" }),
       existing ? el("button", {
@@ -286,7 +305,7 @@ function renderAdd() {
 
   mealSelect.addEventListener("change", () => {
     if (!ui.priceTouched && !existing) {
-      priceInput.value = String(store.getState().settings.prices[mealSelect.value] ?? 0);
+      priceInput.value = String(priceForMeal(store.getState().settings, mealSelect.value));
     }
     refreshPreview();
   });
@@ -356,7 +375,7 @@ function quickAdd() {
     date: todayISO(),
     mealType,
     quantity: last?.quantity || settings.defaultQuantity,
-    price: last ? last.price : settings.prices[mealType],
+    price: last ? last.price : priceForMeal(settings, mealType),
     notes: "",
     paid: settings.markNewAsPaid,
   };
@@ -369,9 +388,24 @@ function quickAdd() {
   render();
 }
 
+function historyMonthRange(month, today) {
+  if (month === "this") return { from: startOfMonth(today), to: today };
+  if (month === "last") {
+    const end = addDays(startOfMonth(today), -1);
+    return { from: startOfMonth(end), to: end };
+  }
+  return { from: ui.history.from, to: ui.history.to };
+}
+
 function renderHistory() {
+  const today = todayISO();
   const filters = ui.history;
-  const filtered = filterEntries(store.getState().entries, filters);
+  const monthRange = historyMonthRange(filters.month, today);
+  const filtered = filterEntries(store.getState().entries, {
+    ...filters,
+    from: monthRange.from,
+    to: monthRange.to,
+  });
   const groups = groupEntries(filtered, filters.mode);
   const quantity = filtered.reduce((sum, entry) => sum + entry.quantity, 0);
   const spend = filtered.reduce((sum, entry) => sum + linePaise(entry), 0);
@@ -396,10 +430,22 @@ function renderHistory() {
           render();
         },
       }, [el("option", { value: "all", text: "All meals", selected: filters.mealType === "all" }), ...mealOptions(filters.mealType)])),
+      field("Month", el("select", {
+        class: "input",
+        onChange: (event) => {
+          ui.history.month = event.target.value;
+          render();
+        },
+      }, [
+        ["all", "All months"],
+        ["this", "This month"],
+        ["last", "Last month"],
+      ].map(([value, label]) => el("option", { value, text: label, selected: filters.month === value })))),
       field("From", el("input", {
         class: "input",
         type: "date",
         value: filters.from,
+        disabled: filters.month !== "all",
         onChange: (event) => {
           ui.history.from = event.target.value;
           render();
@@ -409,6 +455,7 @@ function renderHistory() {
         class: "input",
         type: "date",
         value: filters.to,
+        disabled: filters.month !== "all",
         onChange: (event) => {
           ui.history.to = event.target.value;
           render();
@@ -446,6 +493,18 @@ function renderHistory() {
   ];
 }
 
+function shiftCalendarMonth(amount) {
+  ui.calendarMonth = addMonths(ui.calendarMonth, amount);
+  const today = todayISO();
+  const day = ui.calendarSelected.slice(8);
+  const monthEnd = endOfMonth(ui.calendarMonth);
+  let selected = `${ui.calendarMonth.slice(0, 7)}-${day}`;
+  if (!isIsoDate(selected) || selected > monthEnd) selected = monthEnd;
+  if (selected > today) selected = today >= ui.calendarMonth ? today : ui.calendarMonth;
+  ui.calendarSelected = selected;
+  render();
+}
+
 function renderCalendar() {
   const monthDate = parseISODate(ui.calendarMonth);
   const cells = buildCalendar(monthDate.getFullYear(), monthDate.getMonth(), store.getState().entries);
@@ -459,21 +518,15 @@ function renderCalendar() {
         el("button", {
           class: "btn ghost small",
           type: "button",
-          text: "Previous",
-          onClick: () => {
-            ui.calendarMonth = addMonths(ui.calendarMonth, -1);
-            render();
-          },
+          text: "Previous month",
+          onClick: () => shiftCalendarMonth(-1),
         }),
         el("h2", { text: formatMonth(ui.calendarMonth.slice(0, 7)) }),
         el("button", {
           class: "btn ghost small",
           type: "button",
-          text: "Next",
-          onClick: () => {
-            ui.calendarMonth = addMonths(ui.calendarMonth, 1);
-            render();
-          },
+          text: "Next month",
+          onClick: () => shiftCalendarMonth(1),
         }),
       ]),
       el("div", { class: "calendar-grid" }, [
@@ -706,6 +759,14 @@ function renderSettings() {
         text: currency,
         selected: settings.currency === currency,
       })))),
+      field("Default tiffin price", el("input", {
+        class: "input",
+        type: "number",
+        name: "defaultPrice",
+        min: "0",
+        step: "0.01",
+        value: String(settings.defaultPrice || 0),
+      })),
       field("Default meal", el("select", { class: "input", name: "defaultMeal" }, mealOptions(settings.defaultMeal))),
       field("Default quantity", el("input", { class: "input", type: "number", name: "defaultQuantity", min: "1", max: "50", value: String(settings.defaultQuantity) })),
       field("Monthly budget", el("input", { class: "input", type: "number", name: "monthlyBudget", min: "0", step: "0.01", value: String(settings.monthlyBudget) })),
@@ -730,6 +791,7 @@ function renderSettings() {
     store.updateSettings({
       theme: form.elements.theme.value,
       currency: form.elements.currency.value,
+      defaultPrice: Number(form.elements.defaultPrice.value),
       defaultMeal: form.elements.defaultMeal.value,
       defaultQuantity: Number(form.elements.defaultQuantity.value),
       monthlyBudget: Number(form.elements.monthlyBudget.value),
