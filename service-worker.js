@@ -1,85 +1,47 @@
-const CACHE_NAME = "tiffin-counter-v2";
+const CACHE_NAME = "tiffin-counter-v3";
 
 const FILES_TO_CACHE = [
     "./",
     "./index.html",
     "./style.css",
-    "./script.js",
     "./manifest.json",
     "./icon-192.png",
-    "./icon-512.png"
+    "./icon-512.png",
+    "./js/app.js?v=4",
+    "./js/logic.js?v=4",
+    "./js/store.js?v=4",
+    "./js/ui.js?v=4",
+    "./js/charts.js?v=4"
 ];
 
-
-// INSTALL SERVICE WORKER
 self.addEventListener("install", event => {
-
     event.waitUntil(
-
-        caches.open(CACHE_NAME).then(cache => {
-
-            return cache.addAll(FILES_TO_CACHE);
-
-        })
-
+        caches.open(CACHE_NAME).then(cache => cache.addAll(FILES_TO_CACHE))
     );
-
     self.skipWaiting();
-
 });
 
-
-// ACTIVATE SERVICE WORKER
 self.addEventListener("activate", event => {
-
     event.waitUntil(
-
-        caches.keys().then(cacheNames => {
-
-            return Promise.all(
-
-                cacheNames.map(cacheName => {
-
-                    if (cacheName !== CACHE_NAME) {
-
-                        return caches.delete(cacheName);
-
-                    }
-
-                })
-
-            );
-
-        })
-
+        caches.keys().then(cacheNames => Promise.all(
+            cacheNames.map(cacheName => {
+                if (cacheName !== CACHE_NAME) {
+                    return caches.delete(cacheName);
+                }
+            })
+        ))
     );
-
     self.clients.claim();
-
 });
 
-
-// FETCH FILES
 self.addEventListener("fetch", event => {
-
     event.respondWith(
-
-        caches.match(event.request).then(cachedResponse => {
-
-            if (cachedResponse) {
-
-                return cachedResponse;
-
-            }
-
-            return fetch(event.request).then(response => {
-
+        fetch(event.request)
+            .then(response => {
+                const copy = response.clone();
+                caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
                 return response;
-
-            });
-
-        })
-
+            })
+            .catch(() => caches.match(event.request))
     );
-
 });

@@ -4,116 +4,50 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <meta name="theme-color" content="#080808">
-
+    <meta name="description" content="Track tiffins, meals, expenses, and monthly budget.">
     <title>Tiffin Counter</title>
-
     <link rel="stylesheet" href="style.css">
-
     <link rel="manifest" href="manifest.json">
+    <link rel="icon" href="icon-192.png">
 </head>
 
 <body>
+    <div id="app" class="app">
+        <aside class="sidebar" aria-label="Main navigation">
+            <div class="brand">
+                <span class="brand-mark" aria-hidden="true"></span>
+                <div>
+                    <strong>Tiffin Counter</strong>
+                    <p>Meal manager</p>
+                </div>
+            </div>
+            <nav id="sideNav" class="side-nav"></nav>
+        </aside>
 
-    <!-- HOME PAGE -->
-    <section id="homePage" class="page">
-
-        <header>
-            <h1>Tiffin Counter</h1>
-            <p>Manage your daily tiffin records</p>
-        </header>
-
-        <div class="total-card">
-            <p>Total Tiffins</p>
-            <h2 id="totalCount">0</h2>
+        <div class="workspace">
+            <header class="topbar">
+                <div>
+                    <p class="eyebrow" id="pageEyebrow">Overview</p>
+                    <h1 id="pageTitle">Dashboard</h1>
+                </div>
+                <button class="btn" type="button" id="quickAddButton">Add tiffin</button>
+            </header>
+            <div id="bannerRoot"></div>
+            <main id="view" class="view" tabindex="-1"></main>
         </div>
 
-        <div class="home-buttons">
+        <nav id="bottomNav" class="bottom-nav" aria-label="Mobile navigation"></nav>
+    </div>
 
-            <button onclick="showCounter()">
-                Count Tiffins
-            </button>
+    <div id="toastRoot" class="toast-root" aria-live="polite"></div>
+    <div id="modalRoot"></div>
 
-            <button onclick="showHistory()">
-                View History
-            </button>
+    <noscript>
+        <p class="noscript">Tiffin Counter needs JavaScript to save and show your records.</p>
+    </noscript>
 
-        </div>
-
-    </section>
-
-
-    <!-- COUNTER PAGE -->
-    <section id="counterPage" class="page hidden">
-
-        <header>
-            <button class="back-button" onclick="showHome()">
-                ← Back
-            </button>
-
-            <h1>Count Tiffins</h1>
-        </header>
-
-        <div class="date-card">
-
-            <p>SELECT TIFFIN DATE</p>
-
-            <input type="date" id="selectedDate">
-
-        </div>
-
-        <div class="counter-card">
-
-            <label class="tiffin-option">
-                <span>☀️ Afternoon Tiffin</span>
-                <input type="checkbox" id="afternoon">
-            </label>
-
-            <label class="tiffin-option">
-                <span>🌙 Night Tiffin</span>
-                <input type="checkbox" id="night">
-            </label>
-
-        </div>
-
-        <button onclick="saveTiffin()">
-            Save Record
-        </button>
-
-        <button class="danger-button" onclick="clearRecords()">
-            All Clear
-        </button>
-
-    </section>
-
-
-    <!-- HISTORY PAGE -->
-    <section id="historyPage" class="page hidden">
-
-        <header>
-            <button class="back-button" onclick="showHome()">
-                ← Back
-            </button>
-
-            <h1>Tiffin History</h1>
-        </header>
-
-        <div id="historyList">
-
-            <p class="no-history">
-                No tiffin records found.
-            </p>
-
-        </div>
-
-    </section>
-
-
-    <!-- JAVASCRIPT -->
-    <script src="script.js"></script>
-
-    <!-- SERVICE WORKER -->
+    <script type="module" src="./js/app.js?v=4"></script>
     <script>
         if ("serviceWorker" in navigator) {
             window.addEventListener("load", function () {
@@ -121,7 +55,6 @@
             });
         }
     </script>
-
 </body>
 
 </html>

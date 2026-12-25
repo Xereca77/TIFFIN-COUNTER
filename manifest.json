@@ -1,13 +1,13 @@
 {
     "name": "Tiffin Counter",
     "short_name": "Tiffin",
-    "description": "Manage daily tiffin records",
+    "description": "Track tiffins, meals, expenses, and monthly budget",
     "start_url": "./",
     "scope": "./",
     "display": "standalone",
     "background_color": "#080808",
     "theme_color": "#080808",
-    "orientation": "portrait",
+    "orientation": "any",
     "icons": [
         {
             "src": "icon-192.png",
