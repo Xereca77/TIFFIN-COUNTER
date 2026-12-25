@@ -401,6 +401,7 @@ export function summarize(entries, settings, today) {
   const inMonth = entriesBetween(entries, monthStart, monthEnd);
   const inWeek = entriesBetween(entries, weekStart, weekEnd);
   const todayEntries = entries.filter((entry) => entry.date === today);
+  const unpaidEntries = entries.filter((entry) => !entry.paid);
   const elapsed = parseISODate(today).getDate();
   const monthSpendPaise = sumPaise(inMonth);
   const budgetPaise = toPaise(settings.monthlyBudget || 0);
@@ -414,6 +415,8 @@ export function summarize(entries, settings, today) {
     weekSpendPaise: sumPaise(inWeek),
     paidPaise: sumPaise(inMonth.filter((entry) => entry.paid)),
     unpaidPaise: sumPaise(inMonth.filter((entry) => !entry.paid)),
+    totalUnpaidPaise: sumPaise(unpaidEntries),
+    unpaidQuantity: sumQuantity(unpaidEntries),
     averageDaily: round2(sumQuantity(inMonth) / elapsed),
     budgetPaise,
     remainingPaise: budgetPaise > 0 ? budgetPaise - monthSpendPaise : null,

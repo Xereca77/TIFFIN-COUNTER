@@ -15,7 +15,7 @@ import {
   sanitizeSettings,
   todayISO,
   validateEntry,
-} from "./logic.js?v=5";
+} from "./logic.js?v=6";
 
 export function loadFromStorage(storage) {
   let rawText = null;

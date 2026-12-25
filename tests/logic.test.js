@@ -58,11 +58,14 @@ test("summarizes live totals from saved entries", () => {
   const stats = summarize([
     { date: "2026-12-25", mealType: "lunch", quantity: 2, price: 50, paid: true },
     { date: "2026-12-24", mealType: "dinner", quantity: 1, price: 40, paid: false },
+    { date: "2026-11-20", mealType: "lunch", quantity: 2, price: 70, paid: false },
   ], { monthlyBudget: 200 }, "2026-12-25");
-  assert.equal(stats.totalQuantity, 3);
+  assert.equal(stats.totalQuantity, 5);
   assert.equal(stats.todayQuantity, 2);
   assert.equal(stats.monthSpendPaise, 14000);
   assert.equal(stats.remainingPaise, 6000);
+  assert.equal(stats.unpaidQuantity, 3);
+  assert.equal(stats.totalUnpaidPaise, 18000);
 });
 
 test("filters history and finds duplicates", () => {

@@ -36,9 +36,9 @@ import {
   summarize,
   todayISO,
   parseBackup,
-} from "./logic.js?v=5";
-import { createStore } from "./store.js?v=5";
-import { confirmDialog, downloadFile, el, field, icon, setErrors, toast } from "./ui.js?v=5";
+} from "./logic.js?v=6";
+import { createStore } from "./store.js?v=6";
+import { confirmDialog, downloadFile, el, field, icon, setErrors, toast } from "./ui.js?v=6";
 
 const PAGES = [
   { id: "dashboard", label: "Dashboard", eyebrow: "Overview" },
@@ -222,6 +222,7 @@ function renderDashboard() {
       statCard("Total tiffins", formatQuantity(stats.totalQuantity), "All saved records"),
       statCard("This month", formatQuantity(stats.monthQuantity), money(stats.monthSpendPaise)),
       statCard("Today", formatQuantity(stats.todayQuantity), money(stats.todaySpendPaise)),
+      statCard("Unpaid", money(stats.totalUnpaidPaise), `${formatQuantity(stats.unpaidQuantity)} unpaid tiffins`),
     ]),
     el("section", { class: "card" }, [
       el("h2", { text: "Default price" }),
