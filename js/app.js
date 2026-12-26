@@ -11,6 +11,8 @@ import {
   addMonths,
   buildCalendar,
   buildReport,
+  BACKUP_REMINDER_DAYS,
+  LAST_BACKUP_KEY,
   endOfMonth,
   entriesBetween,
   filterEntries,
@@ -20,6 +22,7 @@ import {
   formatMonth,
   formatQuantity,
   formatShort,
+  formatTiffins,
   groupEntries,
   isIsoDate,
   linePaise,
@@ -36,9 +39,11 @@ import {
   summarize,
   todayISO,
   parseBackup,
-} from "./logic.js?v=6";
-import { createStore } from "./store.js?v=6";
-import { confirmDialog, downloadFile, el, field, icon, setErrors, toast } from "./ui.js?v=6";
+  validateEntry,
+} from "./logic.js?v=7";
+import { createStore } from "./store.js?v=7";
+import { barChart } from "./charts.js?v=7";
+import { confirmDialog, downloadFile, el, field, icon, setErrors, toast } from "./ui.js?v=7";
 
 const PAGES = [
   { id: "dashboard", label: "Dashboard", eyebrow: "Overview" },
@@ -119,12 +124,52 @@ function renderBanners() {
   }
   if (meta.memoryOnly) {
     banners.push(banner("This browser is not saving data right now. Export a backup before you close the page.", "warning"));
+  } else if (needsBackupReminder()) {
+    banners.push(banner(
+      "Browser storage can be wiped. Export a backup so your tiffin records are not lost.",
+      "warning",
+      { label: "Export backup", onClick: exportBackup },
+    ));
   }
   bannerRoot.replaceChildren(...banners);
 }
 
-function banner(message, kind) {
-  return el("div", { class: `banner ${kind}` }, [el("p", { text: message })]);
+function banner(message, kind, action) {
+  return el("div", { class: `banner ${kind}` }, [
+    el("p", { text: message }),
+    action ? el("button", { class: "btn small", type: "button", text: action.label, onClick: action.onClick }) : null,
+  ]);
+}
+
+function lastBackupAt() {
+  try {
+    return localStorage.getItem(LAST_BACKUP_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function markBackupExported() {
+  try {
+    localStorage.setItem(LAST_BACKUP_KEY, new Date().toISOString());
+  } catch {
+    /* Reminder state is optional. */
+  }
+}
+
+function needsBackupReminder() {
+  if (!store.getState().entries.length) return false;
+  const last = lastBackupAt();
+  if (!last) return true;
+  const age = Date.now() - Date.parse(last);
+  return !Number.isFinite(age) || age > BACKUP_REMINDER_DAYS * 86400000;
+}
+
+function exportBackup() {
+  downloadFile("tiffin-counter-backup.json", stateToJson(store.getState()), "application/json");
+  markBackupExported();
+  toast("Backup downloaded.");
+  render();
 }
 
 function emptyState(title, message, actionLabel, onAction) {
@@ -222,20 +267,22 @@ function renderDashboard() {
       statCard("Total tiffins", formatQuantity(stats.totalQuantity), "All saved records"),
       statCard("This month", formatQuantity(stats.monthQuantity), money(stats.monthSpendPaise)),
       statCard("Today", formatQuantity(stats.todayQuantity), money(stats.todaySpendPaise)),
-      statCard("Unpaid", money(stats.totalUnpaidPaise), `${formatQuantity(stats.unpaidQuantity)} unpaid tiffins`),
+      statCard("Unpaid", money(stats.totalUnpaidPaise), `${formatTiffins(stats.unpaidQuantity)} unpaid`),
     ]),
-    el("section", { class: "card" }, [
-      el("h2", { text: "Default price" }),
-      el("p", { class: "hint", text: "New tiffins use this price until you change it on one entry." }),
-      priceForm,
-    ]),
-    recent.length ? el("section", { class: "card" }, [
-      el("div", { class: "group-head" }, [
-        el("h2", { text: "Recent tiffins" }),
-        el("button", { class: "btn small ghost", type: "button", text: "All history", onClick: () => go("history") }),
+    el("div", { class: "dashboard-layout" }, [
+      el("section", { class: "card" }, [
+        el("h2", { text: "Default price" }),
+        el("p", { class: "hint", text: "New tiffins use this price until you change it on one entry." }),
+        priceForm,
       ]),
-      el("div", { class: "grid" }, recent.map((entry) => entryCard(entry))),
-    ]) : emptyState("No tiffins yet", "Add today's tiffin, or pick an earlier date to fill a previous month.", "Add tiffin", () => go("add")),
+      recent.length ? el("section", { class: "card" }, [
+        el("div", { class: "group-head" }, [
+          el("h2", { text: "Recent tiffins" }),
+          el("button", { class: "btn small ghost", type: "button", text: "All history", onClick: () => go("history") }),
+        ]),
+        el("div", { class: "grid" }, recent.map((entry) => entryCard(entry))),
+      ]) : emptyState("No tiffins yet", "Add today's tiffin, or pick an earlier date to fill a previous month.", "Add tiffin", () => go("add")),
+    ]),
   ];
 }
 
@@ -344,6 +391,19 @@ function readForm(form) {
 async function saveForm(form) {
   if (ui.saving) return;
   const input = readForm(form);
+  const errors = validateEntry(input, todayISO());
+  if (Object.keys(errors).length) {
+    setErrors(form, errors);
+    return;
+  }
+  if (Number(input.price) === 0) {
+    const proceed = await confirmDialog({
+      title: "Save a free tiffin?",
+      message: `This tiffin is ${money(0)}. Save it as free, or cancel and enter a price.`,
+      confirmLabel: "Save as free",
+    });
+    if (!proceed) return;
+  }
   const duplicate = findDuplicate(store.getState().entries, input, ui.editingId);
   if (duplicate) {
     const proceed = await confirmDialog({
@@ -368,7 +428,7 @@ async function saveForm(form) {
   go("history");
 }
 
-function quickAdd() {
+async function quickAdd() {
   const { settings, entries } = store.getState();
   const last = sortEntries(entries)[0];
   const mealType = last?.mealType || settings.defaultMeal;
@@ -380,6 +440,14 @@ function quickAdd() {
     notes: "",
     paid: settings.markNewAsPaid,
   };
+  if (Number(input.price) === 0) {
+    const proceed = await confirmDialog({
+      title: "Save a free tiffin?",
+      message: `This tiffin is ${money(0)}. Save it as free, or cancel and enter a price.`,
+      confirmLabel: "Save as free",
+    });
+    if (!proceed) return;
+  }
   const result = store.addEntry(input);
   if (!result.ok) {
     toast("Could not quick-add that meal. Check Settings for default values.");
@@ -472,7 +540,7 @@ function renderHistory() {
         render();
       },
     }))),
-    el("p", { class: "hint", text: `${formatQuantity(quantity)} tiffins · ${money(spend)}` }),
+    el("p", { class: "hint", text: `${formatTiffins(quantity)} · ${money(spend)}` }),
   ]);
 
   if (!store.getState().entries.length) {
@@ -487,7 +555,7 @@ function renderHistory() {
     ...groups.map((group) => el("section", { class: "card" }, [
       el("div", { class: "group-head" }, [
         el("h3", { text: group.label }),
-        el("p", { class: "muted", text: `${formatQuantity(group.quantity)} · ${money(group.spendPaise)}` }),
+        el("p", { class: "muted", text: `${formatTiffins(group.quantity)} · ${money(group.spendPaise)}` }),
       ]),
       el("div", { class: "grid" }, group.entries.map((entry) => entryCard(entry))),
     ])),
@@ -542,7 +610,7 @@ function renderCalendar() {
             },
           }, [
             el("strong", { text: String(cell.day) }),
-            el("span", { class: "muted", text: cell.quantity ? `${formatQuantity(cell.quantity)} tiffins` : "—" }),
+            el("span", { class: "muted", text: cell.quantity ? formatTiffins(cell.quantity) : "—" }),
             el("span", { class: "muted", text: cell.spendPaise ? money(cell.spendPaise) : "" }),
           ])
           : el("div", { class: "calendar-day muted-day" })),
@@ -563,7 +631,7 @@ function renderCalendar() {
           },
         }),
       ]),
-      el("p", { class: "hint", text: `${formatQuantity(selectedQty)} tiffins · ${money(selectedSpend)}` }),
+      el("p", { class: "hint", text: `${formatTiffins(selectedQty)} · ${money(selectedSpend)}` }),
       selectedEntries.length
         ? el("div", { class: "grid" }, selectedEntries.map((entry) => entryCard(entry)))
         : el("p", { class: "muted", text: "No tiffins recorded for this date." }),
@@ -695,8 +763,26 @@ function renderReports() {
       statCard("Total tiffins", formatQuantity(report.quantity)),
       statCard("Total expenditure", money(report.spendPaise)),
       statCard("Average cost per day", money(report.averageCostPaise)),
-      statCard("Most frequent meal", report.mostFrequent ? mealLabel(report.mostFrequent.id) : "—", report.mostFrequent ? `${formatQuantity(report.mostFrequent.quantity)} tiffins` : "No records"),
-      statCard("Highest consumption day", report.highestDay ? formatShort(report.highestDay.date) : "—", report.highestDay ? `${formatQuantity(report.highestDay.quantity)} tiffins` : "No records"),
+      statCard("Most frequent meal", report.mostFrequent ? mealLabel(report.mostFrequent.id) : "—", report.mostFrequent ? `${formatTiffins(report.mostFrequent.quantity)}` : "No records"),
+      statCard("Highest consumption day", report.highestDay ? formatShort(report.highestDay.date) : "—", report.highestDay ? formatTiffins(report.highestDay.quantity) : "No records"),
+    ]),
+    el("section", { class: "grid two" }, [
+      el("section", { class: "card" }, [
+        el("h2", { text: "Spend per day" }),
+        barChart(report.daily.map((point) => ({ ...point, label: formatShort(point.key) })), {
+          getValue: (point) => point.spendPaise,
+          formatValue: (value) => money(value),
+          label: "Spend per day",
+        }),
+      ]),
+      el("section", { class: "card" }, [
+        el("h2", { text: "Spend per meal" }),
+        barChart(mealBreakdown(report.entries).map((row) => ({ ...row, label: row.label })), {
+          getValue: (point) => point.spendPaise,
+          formatValue: (value) => money(value),
+          label: "Spend per meal",
+        }),
+      ]),
     ]),
     el("section", { class: "card" }, [
       el("div", { class: "group-head" }, [
@@ -835,10 +921,7 @@ function renderSettings() {
           class: "btn",
           type: "button",
           text: "Export backup",
-          onClick: () => {
-            downloadFile("tiffin-counter-backup.json", stateToJson(store.getState()), "application/json");
-            toast("Backup downloaded.");
-          },
+          onClick: () => exportBackup(),
         }),
         el("button", {
           class: "btn ghost",

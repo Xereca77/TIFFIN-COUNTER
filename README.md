@@ -6,12 +6,13 @@ Live app: https://xereca77.github.io/TIFFIN-COUNTER/
 
 ## Features
 
-- Dashboard totals and charts from saved records
+- Dashboard totals from saved records
 - Add, edit, and delete meal entries with quantity, price, notes, and paid status
 - Searchable history with daily, weekly, and monthly grouping
 - Monthly calendar with per-day totals
 - Configurable meal prices, monthly budget, and unpaid tracking
-- CSV reports plus JSON backup and restore
+- Reports with spend-per-day and spend-per-meal charts, plus CSV export
+- JSON backup and restore, with a reminder to export because browser storage can be wiped
 - Existing afternoon/night records are converted to lunch and dinner
 
 ## Run locally

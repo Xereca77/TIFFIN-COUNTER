@@ -5,6 +5,7 @@ import {
   buildReport,
   filterEntries,
   findDuplicate,
+  formatTiffins,
   normalizeState,
   parseBackup,
   priceForMeal,
@@ -86,6 +87,12 @@ test("builds calendar cells, reports, and csv output", () => {
   const report = buildReport(entries, "2026-12-01", "2026-12-03");
   assert.equal(report.quantity, 1);
   assert.match(reportToCsv(report, "daily"), /Total tiffins/);
+});
+
+test("uses singular tiffin wording for a count of one", () => {
+  assert.equal(formatTiffins(1), "1 tiffin");
+  assert.equal(formatTiffins(0), "0 tiffins");
+  assert.equal(formatTiffins(2), "2 tiffins");
 });
 
 test("parses both legacy and versioned backups", () => {

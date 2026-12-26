@@ -19,6 +19,8 @@ export const STORAGE_KEY = "tiffinRecords";
 export const LEGACY_BACKUP_KEY = "tiffinRecords_v1_backup";
 export const CORRUPT_BACKUP_KEY = "tiffinRecords_corrupt_raw";
 export const PREVIOUS_BACKUP_KEY = "tiffinRecords_previous";
+export const LAST_BACKUP_KEY = "tiffinRecords_last_backup";
+export const BACKUP_REMINDER_DAYS = 7;
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -183,6 +185,11 @@ export function formatQuantity(value) {
   return new Intl.NumberFormat("en-IN", {
     maximumFractionDigits: 1,
   }).format(value || 0);
+}
+
+export function formatTiffins(value) {
+  const quantity = Number(value) || 0;
+  return `${formatQuantity(quantity)} ${Math.abs(quantity) === 1 ? "tiffin" : "tiffins"}`;
 }
 
 export function round1(value) {
