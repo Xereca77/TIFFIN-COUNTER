@@ -41,10 +41,10 @@ import {
   todayISO,
   parseBackup,
   validateEntry,
-} from "./logic.js?v=8";
-import { createStore } from "./store.js?v=8";
-import { barChart } from "./charts.js?v=8";
-import { confirmDialog, downloadFile, el, field, icon, setErrors, toast } from "./ui.js?v=8";
+} from "./logic.js?v=9";
+import { createStore } from "./store.js?v=9";
+import { barChart } from "./charts.js?v=9";
+import { confirmDialog, downloadFile, el, field, icon, setErrors, toast } from "./ui.js?v=9";
 
 const PAGES = [
   { id: "dashboard", label: "Dashboard", eyebrow: "Overview" },
@@ -64,7 +64,7 @@ const ui = {
   calendarSelected: todayISO(),
   reportPreset: "month",
   reportMode: "daily",
-  paymentPeriod: "this",
+  paymentPeriod: "unpaid",
   editingId: "",
   addDate: "",
   priceTouched: false,
@@ -733,9 +733,8 @@ function renderExpenses() {
       el("div", { class: "group-head" }, [
         el("h2", { text: "Mark payments" }),
         el("div", { class: "chip-row" }, [
-          ["this", "This month"],
+          ["unpaid", "Unpaid tiffins"],
           ["last", "Last month"],
-          ["unpaid", "All unpaid"],
         ].map(([id, label]) => el("button", {
           class: `btn small ${ui.paymentPeriod === id ? "" : "ghost"}`,
           type: "button",
@@ -760,7 +759,7 @@ function renderExpenses() {
             onClick: () => togglePaid(entry),
           }),
         ]),
-      ]))) : el("p", { class: "muted", text: ui.paymentPeriod === "unpaid" ? "No unpaid tiffins." : ui.paymentPeriod === "last" ? "No tiffins recorded last month." : "No tiffins recorded this month." }),
+      ]))) : el("p", { class: "muted", text: ui.paymentPeriod === "last" ? "No tiffins recorded last month." : "No unpaid tiffins." }),
     ]),
   ];
 }
