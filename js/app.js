@@ -41,10 +41,10 @@ import {
   todayISO,
   parseBackup,
   validateEntry,
-} from "./logic.js?v=9";
-import { createStore } from "./store.js?v=9";
-import { barChart } from "./charts.js?v=9";
-import { confirmDialog, downloadFile, el, field, icon, setErrors, toast } from "./ui.js?v=9";
+} from "./logic.js?v=10";
+import { createStore } from "./store.js?v=10";
+import { barChart } from "./charts.js?v=10";
+import { confirmDialog, downloadFile, el, field, icon, setErrors, toast } from "./ui.js?v=10";
 
 const PAGES = [
   { id: "dashboard", label: "Dashboard", eyebrow: "Overview" },
@@ -283,9 +283,9 @@ function renderDashboard() {
   return [
     el("section", { class: "grid stats simple-stats" }, [
       statCard("Total tiffins", formatQuantity(stats.totalQuantity), "All saved records"),
-      statCard("This month", formatQuantity(stats.monthQuantity), money(stats.monthSpendPaise)),
+      statCard("Unpaid tiffins", formatQuantity(stats.unpaidQuantity), money(stats.totalUnpaidPaise)),
       statCard("Today", formatQuantity(stats.todayQuantity), money(stats.todaySpendPaise)),
-      statCard("Unpaid", money(stats.totalUnpaidPaise), `${formatTiffins(stats.unpaidQuantity)} unpaid`),
+      statCard("Unpaid amount", money(stats.totalUnpaidPaise), `${formatTiffins(stats.unpaidQuantity)} still to pay`),
     ]),
     el("div", { class: "dashboard-layout" }, [
       el("section", { class: "card" }, [
@@ -734,6 +734,7 @@ function renderExpenses() {
         el("h2", { text: "Mark payments" }),
         el("div", { class: "chip-row" }, [
           ["unpaid", "Unpaid tiffins"],
+          ["this", "This month"],
           ["last", "Last month"],
         ].map(([id, label]) => el("button", {
           class: `btn small ${ui.paymentPeriod === id ? "" : "ghost"}`,
@@ -759,7 +760,7 @@ function renderExpenses() {
             onClick: () => togglePaid(entry),
           }),
         ]),
-      ]))) : el("p", { class: "muted", text: ui.paymentPeriod === "last" ? "No tiffins recorded last month." : "No unpaid tiffins." }),
+      ]))) : el("p", { class: "muted", text: ui.paymentPeriod === "unpaid" ? "No unpaid tiffins." : ui.paymentPeriod === "last" ? "No tiffins recorded last month." : "No tiffins recorded this month." }),
     ]),
   ];
 }
