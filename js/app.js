@@ -29,6 +29,7 @@ import {
   mealBreakdown,
   mealLabel,
   parseISODate,
+  paymentEntries,
   periodRange,
   priceForMeal,
   pricesFromDefault,
@@ -40,10 +41,10 @@ import {
   todayISO,
   parseBackup,
   validateEntry,
-} from "./logic.js?v=7";
-import { createStore } from "./store.js?v=7";
-import { barChart } from "./charts.js?v=7";
-import { confirmDialog, downloadFile, el, field, icon, setErrors, toast } from "./ui.js?v=7";
+} from "./logic.js?v=8";
+import { createStore } from "./store.js?v=8";
+import { barChart } from "./charts.js?v=8";
+import { confirmDialog, downloadFile, el, field, icon, setErrors, toast } from "./ui.js?v=8";
 
 const PAGES = [
   { id: "dashboard", label: "Dashboard", eyebrow: "Overview" },
@@ -63,6 +64,7 @@ const ui = {
   calendarSelected: todayISO(),
   reportPreset: "month",
   reportMode: "daily",
+  paymentPeriod: "this",
   editingId: "",
   addDate: "",
   priceTouched: false,
@@ -201,6 +203,12 @@ function entryCard(entry, { editable = true } = {}) {
     entry.notes ? el("p", { class: "muted", text: entry.notes }) : null,
     editable ? el("div", { class: "actions" }, [
       el("button", {
+        class: `btn small ${entry.paid ? "ghost" : ""}`,
+        type: "button",
+        text: entry.paid ? "Mark unpaid" : "Mark paid",
+        onClick: () => togglePaid(entry),
+      }),
+      el("button", {
         class: "btn small ghost",
         type: "button",
         text: "Edit",
@@ -217,6 +225,16 @@ function entryCard(entry, { editable = true } = {}) {
       }),
     ]) : null,
   ]);
+}
+
+function togglePaid(entry) {
+  const result = store.updateEntry(entry.id, { ...entry, paid: !entry.paid });
+  if (!result.ok) {
+    toast(result.errors.form || "Could not update payment status.");
+    return;
+  }
+  toast(result.entry.paid ? "Marked as paid." : "Marked as unpaid.");
+  render();
 }
 
 async function deleteEntry(entry) {
@@ -644,6 +662,7 @@ function renderExpenses() {
   const today = todayISO();
   const stats = summarize(entries, settings, today);
   const monthEntries = entriesBetween(entries, startOfMonth(today), today);
+  const paymentList = paymentEntries(entries, ui.paymentPeriod, today);
   const breakdown = mealBreakdown(monthEntries);
   const utilization = stats.utilization == null ? 0 : Math.min(stats.utilization, 1.4);
 
@@ -684,7 +703,7 @@ function renderExpenses() {
       statCard("Today", money(stats.todaySpendPaise)),
       statCard("This week", money(stats.weekSpendPaise)),
       statCard("This month", money(stats.monthSpendPaise)),
-      statCard("Unpaid this month", money(stats.unpaidPaise), `${money(stats.paidPaise)} already paid`),
+      statCard("Unpaid", money(stats.totalUnpaidPaise), `${money(stats.unpaidPaise)} unpaid this month`),
     ]),
     el("section", { class: "card" }, [
       el("h2", { text: "Budget utilization" }),
@@ -710,26 +729,39 @@ function renderExpenses() {
         ]),
       ]),
     ]),
-    monthEntries.length ? el("section", { class: "card" }, [
-      el("h2", { text: "Mark payments" }),
-      el("div", { class: "grid" }, sortEntries(monthEntries).map((entry) => el("article", { class: "entry" }, [
+    el("section", { class: "card" }, [
+      el("div", { class: "group-head" }, [
+        el("h2", { text: "Mark payments" }),
+        el("div", { class: "chip-row" }, [
+          ["this", "This month"],
+          ["last", "Last month"],
+          ["unpaid", "All unpaid"],
+        ].map(([id, label]) => el("button", {
+          class: `btn small ${ui.paymentPeriod === id ? "" : "ghost"}`,
+          type: "button",
+          text: label,
+          onClick: () => {
+            ui.paymentPeriod = id;
+            render();
+          },
+        }))),
+      ]),
+      el("p", { class: "hint", text: "You can mark last month tiffins as paid here, or from History and Calendar." }),
+      paymentList.length ? el("div", { class: "grid" }, paymentList.map((entry) => el("article", { class: "entry" }, [
         el("div", { class: "entry-top" }, [
           el("div", {}, [
             el("h3", { text: `${mealLabel(entry.mealType)} · ${formatLong(entry.date)}` }),
-            el("p", { class: "muted", text: money(linePaise(entry)) }),
+            el("p", { class: "muted", text: `${money(linePaise(entry))} · ${entry.paid ? "Paid" : "Unpaid"}` }),
           ]),
           el("button", {
             class: `btn small ${entry.paid ? "ghost" : ""}`,
             type: "button",
             text: entry.paid ? "Mark unpaid" : "Mark paid",
-            onClick: () => {
-              store.updateEntry(entry.id, { ...entry, paid: !entry.paid });
-              render();
-            },
+            onClick: () => togglePaid(entry),
           }),
         ]),
-      ]))),
-    ]) : emptyState("No expenses this month", "Add tiffins with prices to track spending."),
+      ]))) : el("p", { class: "muted", text: ui.paymentPeriod === "unpaid" ? "No unpaid tiffins." : ui.paymentPeriod === "last" ? "No tiffins recorded last month." : "No tiffins recorded this month." }),
+    ]),
   ];
 }
 

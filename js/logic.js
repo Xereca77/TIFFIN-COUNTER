@@ -512,6 +512,14 @@ export function monthlySeries(entries, today, months = 6) {
   return points;
 }
 
+export function paymentEntries(entries, preset, today) {
+  if (preset === "unpaid") {
+    return sortEntries(entries.filter((entry) => !entry.paid));
+  }
+  const range = periodRange(preset === "last" ? "lastMonth" : "month", today);
+  return sortEntries(entriesBetween(entries, range.from, range.to));
+}
+
 export function periodRange(preset, today) {
   if (preset === "today") return { from: today, to: today, label: "Today" };
   if (preset === "last7") return { from: addDays(today, -6), to: today, label: "Last 7 days" };

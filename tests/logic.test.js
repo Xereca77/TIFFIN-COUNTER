@@ -6,6 +6,7 @@ import {
   filterEntries,
   findDuplicate,
   formatTiffins,
+  paymentEntries,
   normalizeState,
   parseBackup,
   priceForMeal,
@@ -87,6 +88,16 @@ test("builds calendar cells, reports, and csv output", () => {
   const report = buildReport(entries, "2026-12-01", "2026-12-03");
   assert.equal(report.quantity, 1);
   assert.match(reportToCsv(report, "daily"), /Total tiffins/);
+});
+
+test("lists last month tiffins for payment marking", () => {
+  const entries = [
+    { id: "1", date: "2026-12-25", mealType: "lunch", quantity: 1, price: 50, paid: true },
+    { id: "2", date: "2026-11-20", mealType: "dinner", quantity: 1, price: 40, paid: false },
+  ];
+  assert.deepEqual(paymentEntries(entries, "this", "2026-12-26").map((entry) => entry.id), ["1"]);
+  assert.deepEqual(paymentEntries(entries, "last", "2026-12-26").map((entry) => entry.id), ["2"]);
+  assert.deepEqual(paymentEntries(entries, "unpaid", "2026-12-26").map((entry) => entry.id), ["2"]);
 });
 
 test("uses singular tiffin wording for a count of one", () => {

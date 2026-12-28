@@ -1,17 +1,17 @@
-const CACHE_NAME = "tiffin-counter-v6";
+const CACHE_NAME = "tiffin-counter-v7";
 
 const FILES_TO_CACHE = [
     "./",
     "./index.html",
-    "./style.css?v=7",
+    "./style.css?v=8",
     "./manifest.json",
     "./icon-192.png",
     "./icon-512.png",
-    "./js/app.js?v=7",
-    "./js/logic.js?v=7",
-    "./js/store.js?v=7",
-    "./js/ui.js?v=7",
-    "./js/charts.js?v=7"
+    "./js/app.js?v=8",
+    "./js/logic.js?v=8",
+    "./js/store.js?v=8",
+    "./js/ui.js?v=8",
+    "./js/charts.js?v=8"
 ];
 
 self.addEventListener("install", event => {
